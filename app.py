@@ -419,7 +419,12 @@ def ping():
 
 # ── Startup ───────────────────────────────────────────────────────────────────
 with app.app_context():
-    db.create_all()
+    try:
+        db.create_all()
+        print("✅ Database tables ready")
+    except Exception as e:
+        print(f"⚠️ DB init warning (tables may already exist): {e}")
+        db.session.rollback()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
