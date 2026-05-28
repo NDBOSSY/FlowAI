@@ -54,6 +54,23 @@ class GlobalStats(db.Model):
     tp3_rate         = db.Column(db.Float,    default=0.0)
     best_day_pips    = db.Column(db.Float,    default=0.0)
     trade_lock       = db.Column(db.Boolean,  default=False)
+    # Day / week / month running counters (reset by EA on period rollover,
+    # persisted here so a chart reload mid-day doesn't wipe them)
+    day_pips         = db.Column(db.Float,    default=0.0)
+    week_pips        = db.Column(db.Float,    default=0.0)
+    month_pips       = db.Column(db.Float,    default=0.0)
+    day_wins         = db.Column(db.Integer,  default=0)
+    day_trades       = db.Column(db.Integer,  default=0)
+    week_wins        = db.Column(db.Integer,  default=0)
+    week_trades      = db.Column(db.Integer,  default=0)
+    month_wins       = db.Column(db.Integer,  default=0)
+    month_trades     = db.Column(db.Integer,  default=0)
+    # Last signal ID that was dispatched to Telegram — prevents re-send on reload
+    last_sent_signal_id = db.Column(db.Integer, default=0)
+    # Track the calendar date of last day-reset so EA can detect day rollover
+    last_day_date    = db.Column(db.String(12), default="")
+    last_week_date   = db.Column(db.String(12), default="")
+    last_month_date  = db.Column(db.String(12), default="")
     updated_at       = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc),
                                  onupdate=lambda: datetime.now(timezone.utc))
 
@@ -271,7 +288,10 @@ def post_stats():
         "signal_id","total_entries","tp1_hits","tp2_hits","tp3_hits","sl_hits",
         "total_wins","total_losses","completed_trades",
         "total_earned_pips","total_lost_pips","net_pips",
-        "win_rate","tp1_rate","tp2_rate","tp3_rate","best_day_pips","trade_lock"
+        "win_rate","tp1_rate","tp2_rate","tp3_rate","best_day_pips","trade_lock",
+        "day_pips","week_pips","month_pips",
+        "day_wins","day_trades","week_wins","week_trades","month_wins","month_trades",
+        "last_sent_signal_id","last_day_date","last_week_date","last_month_date"
     ]
     for f in fields:
         if f in d:
