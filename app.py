@@ -411,6 +411,33 @@ def reset_stats():
     return jsonify({"ok": True, "reset": symbol})
 
 
+# ── PATCH /api/reset-winrate?symbol=EURUSD ────────────────────────────────────
+@app.route("/api/reset-winrate", methods=["PATCH"])
+@auth_required
+def reset_winrate():
+    """Reset ONLY win_rate to 0.0. All counters stay as-is."""
+    symbol = request.args.get("symbol", "").upper()
+    if not symbol:
+        return jsonify({"error": "symbol required"}), 400
+
+    row = GlobalStats.query.filter_by(symbol=symbol).first()
+    if not row:
+        return jsonify({"error": "symbol not found"}), 404
+
+    old_win_rate = row.win_rate
+    row.win_rate = 0.0
+    row.updated_at = datetime.now(timezone.utc)
+    db.session.commit()
+
+    return jsonify({
+        "ok": True,
+        "symbol": symbol,
+        "win_rate": 0.0,
+        "was": old_win_rate,
+        "note": "Counters (total_wins, completed_trades, etc.) unchanged."
+    })
+
+
 # ── GET /api/ping ─────────────────────────────────────────────────────────────
 @app.route("/api/ping", methods=["GET"])
 def ping():
